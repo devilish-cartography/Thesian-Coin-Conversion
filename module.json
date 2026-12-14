@@ -1,0 +1,17 @@
+{
+  "id": "thesian-coin-conversion",
+  "title": "Thesian Coin Conversion",
+  "description": "Base-100 coinage for the world of Thesia (100 cp = 1 sp, 100 sp = 1 gp, 100 gp = 1 pp) and automatic conversion of 5e item prices and coin purses.",
+  "version": "0.1.0",
+  "compatibility": { "minimum": "13", "verified": "13" },
+  "relationships": {
+    "systems": [
+      { "id": "dnd5e", "type": "system", "compatibility": { "minimum": "5.0.0" } }
+    ]
+  },
+  "esmodules": ["scripts/module.js"],
+  "languages": [{ "lang": "en", "name": "English", "path": "languages/en.json" }],
+  "url": "",
+  "manifest": "",
+  "download": ""
+}

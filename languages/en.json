@@ -1,0 +1,13 @@
+{
+  "THESIA.Title": "Thesian Coin Conversion",
+  "THESIA.Settings.AutoImport.Name": "Convert prices of imported items",
+  "THESIA.Settings.AutoImport.Hint": "When an item from a compendium (including the SRD and Plutonium imports) is added to the world or to an actor, convert its 5e price to Thesia coins automatically.",
+  "THESIA.Tool.Button": "Thesian Coin Conversion: convert prices & coins",
+  "THESIA.Tool.Title": "Thesian Coin Conversion: convert to Thesia coins",
+  "THESIA.Tool.Intro": "Each box converts only things that have not been converted before, so it is safe to run twice. Back up your world first.",
+  "THESIA.Tool.WorldItems": "Items in the Items sidebar",
+  "THESIA.Tool.ActorItems": "Items carried by actors",
+  "THESIA.Tool.ActorCoins": "Coins held by actors",
+  "THESIA.Tool.Run": "Convert",
+  "THESIA.Tool.Done": "Thesian Coin Conversion: converted {items} item prices and {actors} coin purses."
+}

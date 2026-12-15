@@ -16,9 +16,11 @@ Hooks.once("init", () => {
 
   const cur = CONFIG.DND5E?.currencies;
   if (!cur) return console.error(`${ID} | CONFIG.DND5E.currencies not found; is the dnd5e system active?`);
-  cur.pp.conversion = { into: "gp", each: 100 };
-  cur.gp.conversion = { into: "sp", each: 100 };
-  cur.sp.conversion = { into: "cp", each: 100 };
+  // dnd5e's `conversion` is "how many of this coin make 1 gp" (5e: pp 0.1, sp 10, cp 100).
+  cur.pp.conversion = 0.01;
+  cur.gp.conversion = 1;
+  cur.sp.conversion = 100;
+  cur.cp.conversion = 10000;
   delete cur.ep; // Thesia has no electrum
   console.log(`${ID} | Currency set to base 100.`);
 });

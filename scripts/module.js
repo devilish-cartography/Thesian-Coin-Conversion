@@ -1,6 +1,8 @@
 import { convertPrice, convertPurse } from "./convert.js";
+import { CATEGORIES, INTRO_HTML, categorize, thesianPrice, renderTable } from "./guide.js";
 
 const ID = "thesian-coin-conversion";
+const GUIDE_NAME = "Thesian Price Guide";
 const FLAG = "converted"; // set on every item/actor we have converted, so nothing is converted twice
 
 /* ---------- 1. The currency itself (base 100) ---------- */
@@ -87,18 +89,97 @@ async function openTool() {
   ui.notifications.info(game.i18n.format("THESIA.Tool.Done", { items, actors }));
 }
 
+
+/* ---------- 4. The price guide (a Journal Entry, one page per kind of item) ---------- */
+const INDEX_FIELDS = ["system.price", "system.rarity", "system.type.value", "system.properties"];
+
+function rowFor(entry, fromCompendium) {
+  const category = categorize({
+    type: entry.type,
+    typeValue: entry.system?.type?.value ?? "",
+    rarity: entry.system?.rarity ?? "",
+    properties: entry.system?.properties ?? []
+  });
+  if (!category) return null;
+  const price = entry.system?.price;
+  // Compendium items still carry 5e prices. World items were already converted on import (or made in Thesian coins).
+  const thesian = fromCompendium ? thesianPrice(price) : (price?.value ? price : null);
+  return { category, row: { name: entry.name, uuid: entry.uuid, price: fromCompendium ? price : null, thesian, rarity: entry.system?.rarity ?? "" } };
+}
+
+async function buildGuide({ packIds, world }) {
+  const buckets = Object.fromEntries(CATEGORIES.map(c => [c.id, []]));
+  const seen = new Set(); // same item name + price from two packs only listed once
+  const add = (entry, fromCompendium) => {
+    const r = rowFor(entry, fromCompendium);
+    if (!r) return;
+    const key = `${r.category}|${r.row.name}|${r.row.thesian?.value}${r.row.thesian?.denomination}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    buckets[r.category].push(r.row);
+  };
+  for (const id of packIds) {
+    const pack = game.packs.get(id);
+    if (!pack) continue;
+    const index = await pack.getIndex({ fields: INDEX_FIELDS });
+    for (const entry of index) add(entry, true);
+  }
+  if (world) for (const item of game.items) add(item, false);
+
+  const pages = [{ name: "Coins", type: "text", sort: 0, text: { format: 1, content: INTRO_HTML } }];
+  CATEGORIES.forEach((c, i) => {
+    if (!buckets[c.id].length) return;
+    pages.push({ name: `${c.label} (${buckets[c.id].length})`, type: "text", sort: (i + 1) * 100, text: { format: 1, content: renderTable(buckets[c.id]) } });
+  });
+  const existing = game.journal.find(j => j.getFlag(ID, "guide"));
+  if (existing) await existing.delete();
+  const entry = await JournalEntry.create({ name: GUIDE_NAME, pages, flags: { [ID]: { guide: true } } });
+  entry.sheet.render(true);
+  return entry;
+}
+
+async function openGuideTool() {
+  const { DialogV2 } = foundry.applications.api;
+  const packs = game.packs.filter(p => p.documentName === "Item");
+  const boxes = packs.map(p => {
+    const on = p.metadata.packageName === "dnd5e" ? "checked" : "";
+    return `<div class="form-group"><label><input type="checkbox" name="pack" value="${p.collection}" ${on}> ${foundry.utils.escapeHTML(p.title)} <small>(${foundry.utils.escapeHTML(p.metadata.packageName)})</small></label></div>`;
+  }).join("");
+  const content = `<p>${game.i18n.localize("THESIA.Guide.Intro")}</p><div class="form-group"><label><input type="checkbox" name="world" checked> ${game.i18n.localize("THESIA.Tool.WorldItems")}</label></div><hr>${boxes}`;
+  const result = await DialogV2.prompt({
+    window: { title: "THESIA.Guide.Title" },
+    content,
+    ok: {
+      label: "THESIA.Guide.Run",
+      callback: (event, button) => {
+        const form = button.form;
+        return { world: form.elements.world.checked, packIds: [...form.querySelectorAll("input[name=pack]:checked")].map(i => i.value) };
+      }
+    }
+  }).catch(() => null);
+  if (!result) return;
+  ui.notifications.info(game.i18n.localize("THESIA.Guide.Working"));
+  await buildGuide(result);
+}
+
 Hooks.on("renderSettings", (app, html) => {
   if (!game.user.isGM) return;
   const root = html instanceof HTMLElement ? html : html[0];
   if (root.querySelector(".thesian-coin-conversion-tool")) return;
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "thesian-coin-conversion-tool";
-  btn.innerHTML = `<i class="fa-solid fa-coins"></i> ${game.i18n.localize("THESIA.Tool.Button")}`;
-  btn.addEventListener("click", openTool);
-  (root.querySelector("section.settings") ?? root).append(btn);
+  const host = root.querySelector("section.settings") ?? root;
+  for (const [cls, icon, key, fn] of [
+    ["thesian-coin-conversion-tool", "fa-coins", "THESIA.Tool.Button", openTool],
+    ["thesian-coin-conversion-guide", "fa-book", "THESIA.Guide.Button", openGuideTool]
+  ]) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = cls;
+    btn.innerHTML = `<i class="fa-solid ${icon}"></i> ${game.i18n.localize(key)}`;
+    btn.addEventListener("click", fn);
+    host.append(btn);
+  }
 });
 
 Hooks.once("ready", () => {
-  game.modules.get(ID).api = { convertPrice, convertPurse, openTool };
+  game.modules.get(ID).api = { convertPrice, convertPurse, openTool, buildGuide, openGuideTool };
 });

@@ -9,5 +9,10 @@
   "THESIA.Tool.ActorItems": "Items carried by actors",
   "THESIA.Tool.ActorCoins": "Coins held by actors",
   "THESIA.Tool.Run": "Convert",
-  "THESIA.Tool.Done": "Thesian Coin Conversion: converted {items} item prices and {actors} coin purses."
+  "THESIA.Tool.Done": "Thesian Coin Conversion: converted {items} item prices and {actors} coin purses.",
+  "THESIA.Guide.Button": "Thesian Coin Conversion: build price guide",
+  "THESIA.Guide.Title": "Build the Thesian Price Guide",
+  "THESIA.Guide.Intro": "Creates a Journal Entry listing every item with its Thesian price, one page per kind of item (weapons, armor, wondrous items, mundane gear and so on). Pick the compendiums to include. Building it again replaces the old guide.",
+  "THESIA.Guide.Run": "Build guide",
+  "THESIA.Guide.Working": "Building the price guide..."
 }
